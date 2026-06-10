@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>آلة حاسبة علمية متطورة</title>
+  
+  <!-- PWA Manifest للتحويل إلى APK -->
+  <link rel="manifest" href="data:application/manifest+json,{
+    'name': 'آلة حاسبة علمية متطورة',
+    'short_name': 'حاسبة علمية',
+    'start_url': '.',
+    'display': 'standalone',
+    'orientation': 'portrait',
+    'background_color': '#0f0c29',
+    'theme_color': '#302b63',
+    'description': 'آلة حاسبة علمية متكاملة مع الدوال المثلثية واللوغاريتمات',
+    'icons': [{
+      'src': 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>',
+      'sizes': '512x512',
+      'type': 'image/svg+xml'
+    }]
+  }">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Cairo', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      direction: rtl;
+    }
+
+    .calculator {
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-radius: 40px;
+      padding: 22px 16px 18px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 
+        0 40px 60px rgba(0, 0, 0, 0.6),
+        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 0 6px;
+    }
+
+    .title {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .rad-deg {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 25px;
+      padding: 6px 16px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      color: #ffd966;
+      border: 1px solid rgba(255, 217, 102, 0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .rad-deg:active {
+      background: rgba(255, 217, 102, 0.2);
+      transform: scale(0.95);
+    }
+
+    .display {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 28px;
+      padding: 22px 20px;
+      margin-bottom: 18px;
+      text-align: left;
+      direction: ltr;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .history {
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.95rem;
+      min-height: 26px;
+      word-wrap: break-word;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .current {
+      color: #ffffff;
+      font-size: 2.6rem;
+      font-weight: 400;
+      word-wrap: break-word;
+      letter-spacing: 1px;
+      line-height: 1.2;
+      transition: all 0.1s ease;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+    }
+
+    button {
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: none;
+      font-size: 1.15rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      box-shadow: 
+        0 5px 10px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      transition: all 0.13s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    /* زر يساوي - لون برتقالي جذاب */
+    button.equals {
+      background: linear-gradient(135deg, #f39c12, #e67e22);
+      color: white;
+      font-weight: bold;
+      font-size: 1.4rem;
+      box-shadow: 0 8px 20px rgba(243, 156, 18, 0.45);
+      border: none;
+    }
+
+    button.equals:active {
+      box-shadow: 0 3px 8px rgba(243, 156, 18, 0.6);
+      background: linear-gradient(135deg, #e67e22, #d35400);
+    }
+
+    /* أزرار المسح - لون أحمر */
+    button.clear {
+      color: #ff6b6b;
+      background: rgba(255, 107, 107, 0.12);
+    }
+
+    /* أزرار الدوال العلمية - لون سماوي */
+    button.func {
+      color: #81ecec;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    /* أزرار الذاكرة - لون ذهبي */
+    button.memory {
+      color: #ffeaa7;
+      font-size: 0.85rem;
+    }
+
+    /* أزرار الأرقام - لون أفتح */
+    button.number {
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 1.25rem;
+      font-weight: 500;
+    }
+
+    /* للشاشات الصغيرة */
+    @media (max-width: 360px) {
+      .calculator {
+        padding: 16px 12px 14px;
+        border-radius: 32px;
+      }
+      .buttons {
+        gap: 6px;
+      }
+      button {
+        font-size: 0.95rem;
+        border-radius: 15px;
+      }
+      .current {
+        font-size: 2.1rem;
+      }
+      .display {
+        padding: 18px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="header">
+      <span class="title">🧮 حاسبة علمية</span>
+      <span class="rad-deg" id="modeToggle" onclick="toggleMode()">DEG</span>
+    </div>
+    
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="current" id="current">0</div>
+    </div>
+
+    <div class="buttons" id="buttonsGrid">
+      <!-- سيتم إنشاء الأزرار تلقائياً -->
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ============ الحالة الأساسية ============
+      const state = {
+        current: '0',
+        history: '',
+        mode: 'DEG',        // DEG أو RAD
+        shouldReset: false,
+        lastResult: null,
+        memory: 0,
+        openBrackets: 0
+      };
+
+      // ============ عناصر DOM ============
+      const currentEl = document.getElementById('current');
+      const historyEl = document.getElementById('history');
+      const modeToggle = document.getElementById('modeToggle');
+
+      // ============ تعريف الأزرار (5 أعمدة) ============
+      const buttonLayout = [
+        ['MC', 'MR', 'M+', 'M-', 'AC'],
+        ['sin⁻¹', 'cos⁻¹', 'tan⁻¹', 'π', 'e'],
+        ['sin', 'cos', 'tan', 'log', 'ln'],
+        ['√', 'x²', 'xⁿ', '10ˣ', 'eˣ'],
+        ['(', ')', '±', '%', '÷'],
+        ['7', '8', '9', 'DEL', '×'],
+        ['4', '5', '6', '.', '−'],
+        ['1', '2', '3', '=', '+'],
+        ['0', 'EXP', 'Ans', 'R/D', 'C']
+      ];
+
+      // ============ إنشاء الأزرار ديناميكياً ============
+      function renderButtons() {
+        const grid = document.getElementById('buttonsGrid');
+        grid.innerHTML = '';
+        
+        buttonLayout.forEach(row => {
+          row.forEach(label => {
+            const btn = document.createElement('button');
+            btn.textContent = label;
+            
+            // تصنيف الزر لإضافة كلاس CSS المناسب
+            if (label === '=') {
+              btn.classList.add('equals');
+            } else if (['AC', 'C', 'DEL'].includes(label)) {
+              btn.classList.add('clear');
+            } else if (['sin', 'cos', 'tan', 'sin⁻¹', 'cos⁻¹', 'tan⁻¹', 
+                       'log', 'ln', '√', 'x²', 'xⁿ', '10ˣ', 'eˣ'].includes(label)) {
+              btn.classList.add('func');
+            } else if (['MC', 'MR', 'M+', 'M-'].includes(label)) {
+              btn.classList.add('memory');
+            } else if (/^[0-9.]$/.test(label) || label === 'π' || label === 'e' || label === 'Ans') {
+              btn.classList.add('number');
+            }
+            
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              handleButton(label);
+              // اهتزاز خفيف عند الضغط (haptic feedback لو متاح)
+              if (navigator.vibrate) {
+                navigator.vibrate(10);
+              }
+            });
+            
+            grid.appendChild(btn);
+          });
+        });
+      }
+
+      // ============ تحديث الشاشة ============
+      function updateDisplay() {
+        currentEl.textContent = state.current;
+        historyEl.textContent = state.history;
+      }
+
+      // ============ تغيير الوضع DEG/RAD ============
+      window.toggleMode = function() {
+        state.mode = state.mode === 'DEG' ? 'RAD' : 'DEG';
+        modeToggle.textContent = state.mode;
+        // تأثير بصري سريع
+        modeToggle.style.transform = 'scale(1.1)';
+        setTimeout(() => {
+          modeToggle.style.transform = 'scale(1)';
+        }, 150);
+      };
+
+      // ============ التعامل مع الأزرار ============
+      function handleButton(label) {
+        // أزرار الذاكرة
+        if (['MC', 'MR', 'M+', 'M-'].includes(label)) {
+          handleMemory(label);
+          updateDisplay();
+          return;
+        }
+
+        // تغيير الوضع
+        if (label === 'R/D') {
+          toggleMode();
+          updateDisplay();
+          return;
+        }
+
+        // أزرار المسح
+        if (label === 'AC') {
+          state.current = '0';
+          state.history = '';
+          state.shouldReset = false;
+          state.openBrackets = 0;
+          updateDisplay();
+          return;
+        }
+        
+        if (label === 'C') {
+          state.current = '0';
+          state.shouldReset = false;
+          updateDisplay();
+          return;
+        }
+        
+        if (label === 'DEL') {
+          if (state.shouldReset) {
+            state.current = '0';
+            state.shouldReset = false;
+          } else {
+            // التعامل مع السالب
+            if (state.current.length === 1 || 
+                (state.current.length === 2 && state.current.startsWith('−'))) {
+              state.current = '0';
+            } else {
+              // حذف آخر حرف مع مراعاة e+ أو e-
+              if (state.current.endsWith('e+') || state.current.endsWith('e-')) {
+                state.current = state.current.slice(0, -2);
+              } else {
+                state.current = state.current.slice(0, -1);
+              }
+            }
+          }
+          updateDisplay();
+          return;
+        }
+
+        // الأرقام والنقطة
+        if (/^[0-9.]$/.test(label)) {
+          if (state.shouldReset) {
+            state.current = label === '.' ? '0.' : label;
+            state.shouldReset = false;
+          } else {
+            if (label === '.' && state.current.includes('.')) return;
+            if (state.current === '0' && label !== '.') {
+              state.current = label;
+            } else {
+              state.current += label;
+            }
+          }
+          updateDisplay();
+          return;
+        }
+
+        // الثوابت
+        if (label === 'π') {
+          appendValue('π');
+          return;
+        }
+        if (label === 'e') {
+          appendValue('e');
+          return;
+        }
+        if (label === 'Ans') {
+          if (state.lastResult !== null) {
+            appendValue(formatNumber(state.lastResult));
+          }
+          return;
+        }
+
+        // العمليات الأحادية
+        if (['sin', 'cos', 'tan', 'sin⁻¹', 'cos⁻¹', 'tan⁻¹', 
+             'log', 'ln', '√', 'x²', '10ˣ', 'eˣ', '±'].includes(label)) {
+          applyUnary(label);
+          updateDisplay();
+          return;
+        }
+
+        // الرمز العلمي EXP
+        if (label === 'EXP') {
+          if (state.shouldReset) {
+            state.current = '1e';
+            state.shouldReset = false;
+          } else if (!state.current.includes('e')) {
+            state.current += 'e';
+          }
+          updateDisplay();
+          return;
+        }
+
+        // الأقواس
+        if (label === '(' || label === ')') {
+          handleBrackets(label);
+          updateDisplay();
+          return;
+        }
+
+        // العمليات الثنائية
+        if (['+', '−', '×', '÷', 'xⁿ', '%'].includes(label)) {
+          handleBinary(label);
+          updateDisplay();
+          return;
+        }
+
+        // يساوي
+        if (label === '=') {
+          calculateResult(true);
+          updateDisplay();
+          return;
+        }
+      }
+
+      // ============ دوال مساعدة ============
+      function appendValue(val) {
+        if (state.shouldReset) {
+          state.current = val;
+          state.shouldReset = false;
+        } else {
+          if (state.current === '0') state.current = val;
+          else state.current += val;
+        }
+        updateDisplay();
+      }
+
+      function handleBrackets(bracket) {
+        if (state.shouldReset && bracket === '(') {
+          state.current = '(';
+          state.shouldReset = false;
+          state.openBrackets++;
+          return;
+        }
+        if (bracket === '(') {
+          if (state.current === '0') state.current = '(';
+          else state.current += '(';
+          state.openBrackets++;
+        } else if (bracket === ')') {
+          if (state.openBrackets > 0 && !state.shouldReset) {
+            state.current += ')';
+            state.openBrackets--;
+          }
+        }
+      }
+
+      function handleBinary(op) {
+        const opMap = {
+          '+': '+',
+          '−': '−',
+          '×': '×',
+          '÷': '÷',
+          'xⁿ': '^',
+          '%': '%'
+        };
+        
+        const displayOp = opMap[op] || op;
+        
+        if (state.shouldReset) {
+          // استبدال العملية الأخيرة
+          if (state.history.length > 0) {
+            state.history = state.history.slice(0, -2) + ' ' + displayOp + ' ';
+          }
+          state.shouldReset = false;
+        } else {
+          if (state.history && !state.history.endsWith(' ')) {
+            calculateResult(false);
+          }
+          state.history = state.current + ' ' + displayOp + ' ';
+        }
+        state.shouldReset = true;
+      }
+
+      function applyUnary(op) {
+        let value;
+        
+        // استخراج القيمة الحالية
+        if (state.current === 'π') value = Math.PI;
+        else if (state.current === 'e') value = Math.E;
+        else value = parseFloat(state.current);
+        
+        if (isNaN(value)) return;
+        
+        let result;
+        let angle = value;
+        
+        // تحويل الزاوية للراديان لو الوضع DEG والدالة مثلثية
+        const trigFuncs = ['sin', 'cos', 'tan'];
+        if (trigFuncs.includes(op) && state.mode === 'DEG') {
+          angle = value * Math.PI / 180;
+        }
+        
+        switch(op) {
+          case 'sin':
+            result = Math.sin(angle);
+            break;
+          case 'cos':
+            result = Math.cos(angle);
+            break;
+          case 'tan':
+            result = Math.tan(angle);
+            break;
+          case 'sin⁻¹':
+            result = Math.asin(value);
+            if (state.mode === 'DEG') result = result * 180 / Math.PI;
+            break;
+          case 'cos⁻¹':
+            result = Math.acos(value);
+            if (state.mode === 'DEG') result = result * 180 / Math.PI;
+            break;
+          case 'tan⁻¹':
+            result = Math.atan(value);
+            if (state.mode === 'DEG') result = result * 180 / Math.PI;
+            break;
+          case 'log':
+            result = Math.log10(value);
+            break;
+          case 'ln':
+            result = Math.log(value);
+            break;
+          case '√':
+            result = Math.sqrt(value);
+            break;
+          case 'x²':
+            result = Math.pow(value, 2);
+            break;
+          case '10ˣ':
+            result = Math.pow(10, value);
+            break;
+          case 'eˣ':
+            result = Math.exp(value);
+            break;
+          case '±':
+            result = -value;
+            break;
+          default:
+            return;
+        }
+        
+        // تحديث النتيجة
+        state.current = formatNumber(result);
+        state.lastResult = result;
+        state.shouldReset = true;
+        state.history = `${op}(${value}) =`;
+      }
+
+      function calculateResult(finalize) {
+        if (!state.history) return;
+        
+        // بناء التعبير الكامل
+        let expression = state.history + state.current;
+        
+        // استبدال الرموز للتقييم
+        expression = expression
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/\^/g, '**')
+          .replace(/π/g, `(${Math.PI})`)
+          .replace(/(?<![a-zA-Z])e(?![a-zA-Z+\-])/g, `(${Math.E})`)
+          .replace(/%/g, '/100');
+        
+        try {
+          let result = eval(expression);
+          
+          if (!isFinite(result) || isNaN(result)) {
+            state.current = 'خطأ';
+            state.history = '';
+          } else {
+            state.current = formatNumber(result);
+            state.lastResult = result;
+          }
+        } catch (e) {
+          state.current = 'خطأ';
+          state.history = '';
+        }
+        
+        if (finalize && state.current !== 'خطأ') {
+          state.history = expression + ' =';
+        }
+        state.shouldReset = true;
+        state.openBrackets = 0;
+      }
+
+      function handleMemory(action) {
+        const val = parseFloat(state.current);
+        if (isNaN(val)) return;
+        
+        switch(action) {
+          case 'MC':
+            state.memory = 0;
+            break;
+          case 'MR':
+            state.current = formatNumber(state.memory);
+            state.shouldReset = true;
+            break;
+          case 'M+':
+            state.memory += val;
+            break;
+          case 'M-':
+            state.memory -= val;
+            break;
+        }
+      }
+
+      function formatNumber(num) {
+        if (!isFinite(num)) return 'خطأ';
+        if (Number.isInteger(num) && Math.abs(num) < 1e15) return num.toString();
+        
+        // تقليل الأخطاء العشرية
+        const rounded = parseFloat(num.toPrecision(12));
+        
+        // للقيم الكبيرة جداً أو الصغيرة جداً نستخدم الصيغة العلمية
+        if (Math.abs(rounded) > 1e15 || (Math.abs(rounded) < 1e-10 && rounded !== 0)) {
+          return rounded.toExponential(6);
+        }
+        
+        return rounded.toString();
+      }
+
+      // ============ دعم لوحة المفاتيح الفيزيائية ============
+      window.addEventListener('keydown', (e) => {
+        const keyMap = {
+          'Enter': '=',
+          'Backspace': 'DEL',
+          'Delete': 'AC',
+          'Escape': 'AC',
+          '*': '×',
+          '/': '÷',
+          '+': '+',
+          '-': '−',
+          '^': 'xⁿ',
+          '(': '(',
+          ')': ')',
+          '.': '.',
+          '%': '%',
+          'p': 'π'
+        };
+        
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          handleButton(keyMap[e.key]);
+        } else if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          handleButton(e.key);
+        }
+      });
+
+      // ============ بدء التطبيق ============
+      renderButtons();
+      updateDisplay();
+      
+      console.log('✅ الآلة الحاسبة العلمية جاهزة!');
+      console.log('الوضع الحالي: ' + state.mode);
+      console.log('🎯 للتحويل إلى APK: استخدم pwa2apk.com أو webintoapp.com');
+    })();
+  </script>
+</body>
+  </html>
